@@ -1,0 +1,404 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, token wallet balance, and subscription status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "gamingId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "tokensBalance": {
+          "type": "integer"
+        },
+        "totalTokensPurchased": {
+          "type": "integer"
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["free", "starter", "pro", "elite"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["none", "monthly", "annual"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["inactive", "active", "canceled"]
+        },
+        "subscriptionRenewsAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "unlockedRounds": {
+          "type": "array",
+          "description": "Bounded list of up to 10 recently unlocked local round keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "gamingId",
+        "tokensBalance",
+        "totalTokensPurchased",
+        "subscriptionTier",
+        "billingCycle",
+        "subscriptionStatus",
+        "subscriptionRenewsAt",
+        "stripeCustomerId",
+        "unlockedRounds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TokenTransaction": {
+      "title": "TokenTransaction",
+      "description": "Immutable ledger entry for subscriptions, welcome bonuses, admin adjustments, and signal unlocks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["token_purchase", "subscription", "signal_unlock", "welcome_bonus", "admin_adjustment"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tokensDelta": {
+          "type": "integer"
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "stripeSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "pending", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "title",
+        "tokensDelta",
+        "amountUsd",
+        "currency",
+        "paymentMethod",
+        "stripeSessionId",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminPayoutConfig": {
+      "title": "AdminPayoutConfig",
+      "description": "Private owner bank account payout destination metadata restricted strictly to admin.",
+      "type": "object",
+      "properties": {
+        "accountHolderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bankName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "accountLast4": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "ibanMasked": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "swiftBic": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "payoutSchedule": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly", "manual"]
+        },
+        "stripeAccountId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountHolderName",
+        "bankName",
+        "country",
+        "currency",
+        "accountLast4",
+        "ibanMasked",
+        "swiftBic",
+        "payoutSchedule",
+        "stripeAccountId",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "PublicPaymentConfig": {
+      "title": "PublicPaymentConfig",
+      "description": "Owner-configured JazzCash Till ID and Bitget BNB Chain (BEP-20) receive details for subscription checkout.",
+      "type": "object",
+      "properties": {
+        "jazzCashTillId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "jazzCashTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bitgetBnbAddress": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "bitgetNetworkLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "supportWhatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jazzCashTillId",
+        "jazzCashTitle",
+        "bitgetBnbAddress",
+        "bitgetNetworkLabel",
+        "supportWhatsapp",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionPaymentRequest": {
+      "title": "SubscriptionPaymentRequest",
+      "description": "Customer-submitted JazzCash Till ID or Bitget BNB Chain subscription payment proof with compressed receipt screenshot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "userDisplayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["starter", "pro", "elite"]
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "annual"]
+        },
+        "includedTokens": {
+          "type": "integer"
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["jazzcash_till", "bitget_bnb"]
+        },
+        "transactionRef": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "senderAccount": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "screenshotDataUrl": {
+          "type": "string",
+          "maxLength": 220000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "userDisplayName",
+        "planId",
+        "planName",
+        "billingCycle",
+        "includedTokens",
+        "amountUsd",
+        "currency",
+        "paymentMethod",
+        "transactionRef",
+        "senderAccount",
+        "screenshotDataUrl",
+        "status",
+        "reviewNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile, token balance, and subscription state."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/TokenTransaction" },
+      "description": "Immutable ledger of subscriptions, admin adjustments, and round unlocks."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminPayoutConfig" },
+      "description": "Private merchant bank payout config restricted strictly to admin."
+    },
+    "/publicPaymentConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PublicPaymentConfig" },
+      "description": "Owner-configured JazzCash Till ID and Bitget BNB Chain (BEP-20) receive details."
+    },
+    "/subscriptionPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPaymentRequest" },
+      "description": "Customer subscription payment screenshot proof queue for owner 1-click verification."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted admin role registry."
+    }
+  }
+}

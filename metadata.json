@@ -1,0 +1,8 @@
+{
+  "name": "Dark Avia Rich — Flight Studio",
+  "description": "Four deterministic local flight simulation engines with user login, token wallet, $30/mo subscriptions with 20% annual savings, Stripe global card checkout, and bank payout management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,460 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'muzamillodhiii81@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'gamingId',
+          'tokensBalance',
+          'totalTokensPurchased',
+          'subscriptionTier',
+          'billingCycle',
+          'subscriptionStatus',
+          'subscriptionRenewsAt',
+          'stripeCustomerId',
+          'unlockedRounds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'gamingId',
+          'tokensBalance',
+          'totalTokensPurchased',
+          'subscriptionTier',
+          'billingCycle',
+          'subscriptionStatus',
+          'subscriptionRenewsAt',
+          'stripeCustomerId',
+          'unlockedRounds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 80 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.gamingId is string && data.gamingId.size() <= 32 &&
+        data.tokensBalance is int && data.tokensBalance >= 0 && data.tokensBalance <= 1000000 &&
+        data.totalTokensPurchased is int && data.totalTokensPurchased >= 0 && data.totalTokensPurchased <= 10000000 &&
+        data.subscriptionTier is string && data.subscriptionTier in ['free', 'starter', 'pro', 'elite'] &&
+        data.billingCycle is string && data.billingCycle in ['none', 'monthly', 'annual'] &&
+        data.subscriptionStatus is string && data.subscriptionStatus in ['inactive', 'active', 'canceled'] &&
+        data.subscriptionRenewsAt is string && data.subscriptionRenewsAt.size() <= 40 &&
+        data.stripeCustomerId is string && data.stripeCustomerId.size() <= 128 &&
+        data.unlockedRounds is list && data.unlockedRounds.size() <= 10 &&
+        (data.unlockedRounds.size() == 0 || (data.unlockedRounds[0] is string && data.unlockedRounds[0].size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTokenTransaction(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'type',
+          'title',
+          'tokensDelta',
+          'amountUsd',
+          'currency',
+          'paymentMethod',
+          'stripeSessionId',
+          'status',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'type',
+          'title',
+          'tokensDelta',
+          'amountUsd',
+          'currency',
+          'paymentMethod',
+          'stripeSessionId',
+          'status',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.type is string && data.type in ['token_purchase', 'subscription', 'signal_unlock', 'welcome_bonus', 'admin_adjustment'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.tokensDelta is int && data.tokensDelta >= -1000 && data.tokensDelta <= 100000 &&
+        data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8 &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 64 &&
+        data.stripeSessionId is string && data.stripeSessionId.size() <= 128 &&
+        data.status is string && data.status in ['completed', 'pending', 'failed'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminPayoutConfig(data) {
+      return data.keys().hasAll([
+          'accountHolderName',
+          'bankName',
+          'country',
+          'currency',
+          'accountLast4',
+          'ibanMasked',
+          'swiftBic',
+          'payoutSchedule',
+          'stripeAccountId',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'accountHolderName',
+          'bankName',
+          'country',
+          'currency',
+          'accountLast4',
+          'ibanMasked',
+          'swiftBic',
+          'payoutSchedule',
+          'stripeAccountId',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.accountHolderName is string && data.accountHolderName.size() >= 1 && data.accountHolderName.size() <= 100 &&
+        data.bankName is string && data.bankName.size() >= 1 && data.bankName.size() <= 100 &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 64 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8 &&
+        data.accountLast4 is string && data.accountLast4.size() == 4 && data.accountLast4.matches('^[0-9]{4}$') &&
+        data.ibanMasked is string && data.ibanMasked.size() >= 4 && data.ibanMasked.size() <= 40 &&
+        data.swiftBic is string && data.swiftBic.size() <= 16 &&
+        data.payoutSchedule is string && data.payoutSchedule in ['daily', 'weekly', 'monthly', 'manual'] &&
+        data.stripeAccountId is string && data.stripeAccountId.size() <= 128 &&
+        data.updatedBy is string && data.updatedBy.size() <= 254 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicPaymentConfig(data) {
+      return data.keys().hasAll([
+          'jazzCashTillId',
+          'jazzCashTitle',
+          'bitgetBnbAddress',
+          'bitgetNetworkLabel',
+          'supportWhatsapp',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'jazzCashTillId',
+          'jazzCashTitle',
+          'bitgetBnbAddress',
+          'bitgetNetworkLabel',
+          'supportWhatsapp',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.jazzCashTillId is string && data.jazzCashTillId.size() <= 32 &&
+        data.jazzCashTitle is string && data.jazzCashTitle.size() <= 100 &&
+        data.bitgetBnbAddress is string && data.bitgetBnbAddress.size() <= 64 &&
+        (data.bitgetBnbAddress == '' || data.bitgetBnbAddress.matches('^0x[a-fA-F0-9]{40}$')) &&
+        data.bitgetNetworkLabel is string && data.bitgetNetworkLabel.size() <= 64 &&
+        data.supportWhatsapp is string && data.supportWhatsapp.size() <= 40 &&
+        data.updatedBy is string && data.updatedBy.size() <= 254 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionPaymentRequest(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userEmail',
+          'userDisplayName',
+          'planId',
+          'planName',
+          'billingCycle',
+          'includedTokens',
+          'amountUsd',
+          'currency',
+          'paymentMethod',
+          'transactionRef',
+          'senderAccount',
+          'screenshotDataUrl',
+          'status',
+          'reviewNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'userEmail',
+          'userDisplayName',
+          'planId',
+          'planName',
+          'billingCycle',
+          'includedTokens',
+          'amountUsd',
+          'currency',
+          'paymentMethod',
+          'transactionRef',
+          'senderAccount',
+          'screenshotDataUrl',
+          'status',
+          'reviewNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.userEmail is string && data.userEmail.size() <= 254 &&
+        data.userDisplayName is string && data.userDisplayName.size() <= 80 &&
+        data.planId is string && data.planId in ['starter', 'pro', 'elite'] &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 64 &&
+        data.billingCycle is string && data.billingCycle in ['monthly', 'annual'] &&
+        data.includedTokens is int && data.includedTokens >= 1 && data.includedTokens <= 100000 &&
+        data.amountUsd is number && data.amountUsd >= 1 && data.amountUsd <= 100000 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8 &&
+        data.paymentMethod is string && data.paymentMethod in ['jazzcash_till', 'bitget_bnb'] &&
+        data.transactionRef is string && data.transactionRef.size() >= 4 && data.transactionRef.size() <= 140 &&
+        data.senderAccount is string && data.senderAccount.size() <= 100 &&
+        data.screenshotDataUrl is string &&
+        data.screenshotDataUrl.size() >= 32 &&
+        data.screenshotDataUrl.size() <= 220000 &&
+        data.screenshotDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+        data.status is string && data.status in ['pending', 'approved', 'rejected'] &&
+        data.reviewNote is string && data.reviewNote.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'grantedAt']) &&
+        data.keys().hasOnly(['email', 'grantedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.grantedAt is timestamp;
+    }
+
+    // --- /users/{userId} (Strict PII Isolation: owner or admin only) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().tokensBalance <= 5 &&
+        incoming().totalTokensPurchased == 0 &&
+        incoming().subscriptionTier == 'free' &&
+        incoming().billingCycle == 'none' &&
+        incoming().subscriptionStatus == 'inactive' &&
+        incoming().unlockedRounds.size() == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) && (
+              // Action: Update Gaming ID
+              incoming().diff(existing()).affectedKeys().hasOnly(['gamingId', 'updatedAt']) ||
+              // Action: Spend token to unlock a signal round
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['tokensBalance', 'unlockedRounds', 'updatedAt']) &&
+                incoming().tokensBalance <= existing().tokensBalance
+              ) ||
+              // Action: Activate or update subscription
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'tokensBalance',
+                'totalTokensPurchased',
+                'subscriptionTier',
+                'billingCycle',
+                'subscriptionStatus',
+                'subscriptionRenewsAt',
+                'stripeCustomerId',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // --- /users/{userId}/transactions/{transactionId} (Master Gate + Immutable Ledger) ---
+      match /transactions/{transactionId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(transactionId) &&
+          (isOwner(userId) || isAdmin()) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(transactionId) &&
+          isValidTokenTransaction(incoming()) &&
+          incoming().id == transactionId &&
+          incoming().userId == userId &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            (isOwner(userId) && incoming().type != 'admin_adjustment') ||
+            isAdmin()
+          );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // --- /adminSettings/{settingId} (Private Owner Bank Payout Configuration) ---
+    match /adminSettings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAdminPayoutConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAdminPayoutConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'accountHolderName',
+          'bankName',
+          'country',
+          'currency',
+          'accountLast4',
+          'ibanMasked',
+          'swiftBic',
+          'payoutSchedule',
+          'stripeAccountId',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- /publicPaymentConfig/{configId} (Customer-Visible JazzCash Till ID & Bitget BNB Chain) ---
+    match /publicPaymentConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        isValidPublicPaymentConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidPublicPaymentConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'jazzCashTillId',
+          'jazzCashTitle',
+          'bitgetBnbAddress',
+          'bitgetNetworkLabel',
+          'supportWhatsapp',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- /subscriptionPayments/{paymentId} (Screenshot Proof Verification Queue) ---
+    match /subscriptionPayments/{paymentId} {
+      allow get: if isSignedIn() &&
+        isValidId(paymentId) &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(paymentId) &&
+        isValidSubscriptionPaymentRequest(incoming()) &&
+        incoming().id == paymentId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().reviewNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      // Terminal State Locking: only admin can transition a pending request to approved/rejected
+      allow update: if isAdmin() &&
+        isValidId(paymentId) &&
+        isValidSubscriptionPaymentRequest(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().status in ['approved', 'rejected'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- /admins/{adminUid} (Trusted Admin Role Registry) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRole(incoming()) &&
+        incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

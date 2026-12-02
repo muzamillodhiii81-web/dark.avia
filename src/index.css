@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #ff4b75;
+  --accent2: #ff245f;
+  --glow: 255, 67, 113;
+  --soft: #ffeaf1;
+  --surface: #161323;
+  --muted: #aca9c5;
+  --line: rgba(210, 191, 239, 0.14);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: #080a15;
+  color: #faf6ff;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body[data-game="jet"] {
+  --accent: #b388ff;
+  --accent2: #7549f2;
+  --glow: 155, 105, 255;
+  --soft: #ebddff;
+}
+
+body[data-game="crash"] {
+  --accent: #21d5c5;
+  --accent2: #0b9baa;
+  --glow: 25, 211, 199;
+  --soft: #dafffc;
+}
+
+body[data-game="onewin"] {
+  --accent: #ffab65;
+  --accent2: #f16652;
+  --glow: 255, 151, 75;
+  --soft: #fff0de;
+}
+
+.studio-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 52% at 6% 45%, rgba(127, 18, 58, 0.28), transparent 90%),
+    radial-gradient(ellipse 56% 46% at 86% 12%, rgba(0, 113, 139, 0.22), transparent 84%),
+    linear-gradient(135deg, #0c071a, #0c1020 63%, #090813);
+}
+
+.studio-horizon {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 170px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background:
+    linear-gradient(0deg, rgba(11, 9, 24, 0.92), transparent 85%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180' preserveAspectRatio='none'%3E%3Cpath d='M0 180 L0 126 Q110 78 220 112 T460 88 T720 62 T980 105 T1200 72 L1200 180 Z' fill='%23231a3d'/%3E%3Cpath d='M0 180 L0 148 Q160 118 320 140 T680 112 T1010 138 T1200 118 L1200 180 Z' fill='%23120f24'/%3E%3C/svg%3E")
+      center bottom / 100% 100% no-repeat;
+}
+
+.brand-wordmark {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  transform: skewX(-5deg);
+}
+
+.brand-rich {
+  background: linear-gradient(145deg, #ff8eb0, #f72668 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.signal-orbit {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--accent), transparent 58%);
+  background:
+    radial-gradient(ellipse at 42% 52%, color-mix(in srgb, var(--accent), transparent 88%), transparent 70%),
+    linear-gradient(145deg, #28141f, #15101f 75%);
+}
+
+.signal-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 20% -18%;
+  height: 58%;
+  border: 1px solid color-mix(in srgb, var(--accent), transparent 66%);
+  border-radius: 50%;
+  transform: rotate(-10deg);
+  z-index: -1;
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--accent), transparent 84%),
+    inset 0 0 24px color-mix(in srgb, var(--accent), transparent 84%);
+  pointer-events: none;
+}
+
+.signal-readout {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--accent), transparent 44%),
+    0 4px 30px color-mix(in srgb, var(--accent), transparent 72%);
+}
+
+.engine-tab-active {
+  color: #ffffff;
+  border-color: var(--tab-accent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--tab-accent), transparent 68%),
+    #251026 92%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tab-accent), transparent 52%),
+    0 0 22px color-mix(in srgb, var(--tab-accent), transparent 78%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
